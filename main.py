@@ -87,8 +87,12 @@ async def startup_event():
 
     if needs_init:
         print("\n🚀 First run detected — bootstrapping database via data pipeline...")
-        run_pipeline()
-        print("🚀 Database ready!\n")
+        try:
+            run_pipeline()
+            print("🚀 Database ready!\n")
+        except Exception as e:
+            print(f"\n⚠️ Warning: Could not download fresh data during startup: {e}")
+            print("⚠️ The server will still start, but the dashboard might be empty.")
 
 
 # ─── Caching Helpers ──────────────────────────────────────────────────────────

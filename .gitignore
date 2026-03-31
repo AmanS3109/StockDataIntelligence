@@ -12,7 +12,8 @@ env/
 .venv/
 
 # Database (auto-generated)
-*.db
+# Leaving this un-ignored so we can push our locally generated DB to GitHub!
+# *.db
 
 # IDE
 .vscode/
