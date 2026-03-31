@@ -1,0 +1,29 @@
+# ──────────────────────────────────────────────────────────────
+# docker-compose.yml — One-Click Deployment
+# ──────────────────────────────────────────────────────────────
+# Usage:
+#   docker-compose up --build        (foreground)
+#   docker-compose up --build -d     (detached / background)
+#   docker-compose down              (stop & remove)
+#
+# The SQLite database is persisted via a named volume so data
+# survives container restarts.
+# ──────────────────────────────────────────────────────────────
+
+version: "3.9"
+
+services:
+  stock-dashboard:
+    build: .
+    container_name: stock-intelligence
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist the SQLite database across container restarts
+      - db-data:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+
+volumes:
+  db-data:

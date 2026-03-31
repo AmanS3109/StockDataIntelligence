@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Stock Data Intelligence Dashboard — real-time stock analytics with ML predictions, volatility scoring, and comparison tools." />
+
+  <title>Stock Data Intelligence Dashboard</title>
+
+  <!-- Google Fonts — Inter for a clean, modern feel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <!-- Our design system -->
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ─── Loading Overlay ─────────────────────────────────── -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-spinner">
+      <div class="loading-spinner__ring"></div>
+      <div class="loading-spinner__text">Loading market data…</div>
+    </div>
+  </div>
+
+  <!-- ─── Toast ───────────────────────────────────────────── -->
+  <div id="toast" class="toast">
+    <span class="toast__icon" id="toast-icon">✅</span>
+    <span id="toast-text">Action completed successfully.</span>
+  </div>
+
+  <!-- ─── App Layout ──────────────────────────────────────── -->
+  <div class="app-layout">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="header__brand">
+        <div class="header__icon">📊</div>
+        <div>
+          <div class="header__title">Stock Intelligence</div>
+          <div class="header__subtitle">Real-Time Analytics Dashboard</div>
+        </div>
+      </div>
+      <div class="header__actions">
+        <button class="btn btn--ghost btn--sm" id="btn-swagger" onclick="window.open('/docs', '_blank')">
+          📄 API Docs
+        </button>
+        <button class="btn btn--primary btn--sm" id="btn-refresh" onclick="refreshData()">
+          🔄 Refresh Data
+        </button>
+      </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__section-title">📈 Companies</div>
+      <ul class="sidebar__list" id="company-list">
+        <!-- Populated by JS -->
+      </ul>
+
+      <div class="sidebar__divider"></div>
+
+      <!-- Comparison Mode -->
+      <div class="sidebar__mode-title">⚖️ Compare Stocks</div>
+      <div class="compare-controls">
+        <select id="compare-select1">
+          <option value="">Select Stock 1</option>
+        </select>
+        <select id="compare-select2">
+          <option value="">Select Stock 2</option>
+        </select>
+        <button class="btn btn--ghost btn--sm" id="btn-compare" onclick="compareStocks()" style="width:100%; justify-content:center;">
+          Compare →
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main" id="main-content">
+
+      <!-- Empty state (shown on first load before a stock is selected) -->
+      <div id="empty-state" class="empty-state">
+        <div class="empty-state__icon">📊</div>
+        <div class="empty-state__title">Select a stock to begin</div>
+        <div class="empty-state__desc">
+          Choose a company from the sidebar to view its analytics,
+          price chart, and ML predictions.
+        </div>
+      </div>
+
+      <!-- Stock View (hidden initially) -->
+      <div id="stock-view" style="display:none;">
+
+        <!-- Summary Cards Row -->
+        <section class="summary-cards" id="summary-cards">
+          <!-- Cards injected by JS -->
+        </section>
+
+        <!-- Price Chart -->
+        <section class="chart-panel fade-in-up delay-2">
+          <div class="chart-panel__header">
+            <div class="chart-panel__title" id="chart-title">
+              Closing Price — <span id="chart-symbol">—</span>
+            </div>
+            <div class="chart-toggles">
+              <button class="toggle-btn toggle-btn--active" id="toggle-close" onclick="toggleDataset('close')">
+                Close Price
+              </button>
+              <button class="toggle-btn" id="toggle-ma" onclick="toggleDataset('ma')">
+                7-Day MA
+              </button>
+              <button class="toggle-btn" id="toggle-pred" onclick="toggleDataset('pred')">
+                ML Predicted
+              </button>
+            </div>
+          </div>
+          <div class="chart-canvas-wrapper">
+            <canvas id="price-chart"></canvas>
+          </div>
+        </section>
+
+        <!-- Data Table -->
+        <section class="data-table-panel fade-in-up delay-3">
+          <div class="data-table-panel__header">
+            <div class="data-table-panel__title">📋 Recent Data</div>
+          </div>
+          <div style="max-height: 350px; overflow-y: auto;">
+            <table class="data-table" id="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Open</th>
+                  <th>Close</th>
+                  <th>High</th>
+                  <th>Low</th>
+                  <th>Volume</th>
+                  <th>Daily Return</th>
+                  <th>7d MA</th>
+                  <th>Volatility</th>
+                  <th>Sentiment</th>
+                </tr>
+              </thead>
+              <tbody id="data-table-body">
+                <!-- Rows injected by JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Compare View (hidden initially) -->
+      <div id="compare-view" style="display:none;">
+        <section class="chart-panel fade-in-up">
+          <div class="chart-panel__header">
+            <div class="chart-panel__title" id="compare-chart-title">
+              Price Comparison
+            </div>
+            <button class="btn btn--ghost btn--sm" onclick="closeCompare()">✕ Close</button>
+          </div>
+          <div class="chart-canvas-wrapper">
+            <canvas id="compare-chart"></canvas>
+          </div>
+        </section>
+
+        <!-- Returns Comparison Chart -->
+        <section class="chart-panel fade-in-up delay-1">
+          <div class="chart-panel__header">
+            <div class="chart-panel__title">Daily Returns Overlay</div>
+          </div>
+          <div class="chart-canvas-wrapper">
+            <canvas id="returns-chart"></canvas>
+          </div>
+        </section>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- App Logic -->
+  <script src="/static/app.js"></script>
+
+</body>
+</html>
